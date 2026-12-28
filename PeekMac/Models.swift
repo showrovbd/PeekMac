@@ -36,7 +36,8 @@ struct HSLBand: Codable, Equatable, Identifiable {
         hue = try c.decode(Double.self, forKey: .hue)
         saturation = try c.decode(Double.self, forKey: .saturation)
         luminance = try c.decode(Double.self, forKey: .luminance)
-        color = HSLBand.defaultBands.first(where: { $0.name == name })?.color ?? .gray
+        let bandName = name
+        color = HSLBand.defaultBands.first(where: { $0.name == bandName })?.color ?? .gray
     }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
