@@ -20,8 +20,10 @@ struct CubeLUT {
 
     func sample(r: Double, g: Double, b: Double) -> (Double, Double, Double) {
         let n = size
+        guard n >= 2, data.count >= n * n * n * 4 else { return (r, g, b) }
         func axis(_ v: Double) -> (Int, Int, Double) {
-            let x = min(max(v, 0), 1) * Double(n - 1)
+            let safe = v.isFinite ? v : 0
+            let x = min(max(safe, 0), 1) * Double(n - 1)
             let lo = Int(floor(x)); let hi = min(lo + 1, n - 1)
             return (lo, hi, x - Double(lo))
         }
