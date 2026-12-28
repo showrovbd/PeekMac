@@ -22,7 +22,7 @@ enum GradeEngine {
         return cube
     }
 
-    static func clamp(_ v: Double) -> Double { min(max(v, 0), 1) }
+    static func clamp(_ v: Double) -> Double { v.isFinite ? min(max(v, 0), 1) : 0 }
     static func luma(_ r: Double, _ g: Double, _ b: Double) -> Double { 0.2126*r + 0.7152*g + 0.0722*b }
 
     static func applyColorMath(r inR: Double, g inG: Double, b inB: Double,
@@ -140,9 +140,9 @@ enum GradeEngine {
 
     static func evalCurve(_ points: [CurvePoint], _ x: Double) -> Double {
         let pts = points.sorted { $0.x < $1.x }
-        guard pts.count >= 2 else { return x }
-        if x <= pts.first!.x { return pts.first!.y }
-        if x >= pts.last!.x { return pts.last!.y }
+        guard pts.count >= 2, let first = pts.first, let last = pts.last else { return x }
+        if x <= first.x { return first.y }
+        if x >= last.x { return last.y }
         for idx in 0..<(pts.count - 1) {
             let p0 = pts[idx], p1 = pts[idx + 1]
             if x >= p0.x && x <= p1.x {

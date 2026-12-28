@@ -38,7 +38,7 @@ final class AppState: ObservableObject {
     init() {
         loadLibrary()
         loadPresets()
-        player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main) { [weak self] t in
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main) { [weak self] t in
             Task { @MainActor in self?.currentTime = t.seconds }
         }
     }
@@ -46,8 +46,9 @@ final class AppState: ObservableObject {
     // MARK: - Library
 
     private var lutDirectory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("PeekMac/LUTs", isDirectory: true)
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let base = support.appendingPathComponent("PeekMac/LUTs", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base
     }
@@ -147,10 +148,14 @@ final class AppState: ObservableObject {
             pixels[i+2] = UInt8(GradeEngine.clamp(nb) * 255)
             pixels[i+3] = 255
         }}
-        let ctx = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8,
-                            bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
-                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        guard let cg = ctx?.makeImage() else { return nil }
+        // Copy pixel data into a provider so the image never references a
+        // stack/array buffer that is freed after this function returns.
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let cg = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32,
+                               bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                               provider: provider, decode: nil, shouldInterpolate: false,
+                               intent: .defaultIntent) else { return nil }
         let img = NSImage(cgImage: cg, size: NSSize(width: w, height: h))
         thumbCache[key] = img
         return img
