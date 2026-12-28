@@ -35,6 +35,7 @@ jobs:
           APP_PATH=$(find build/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
           echo "App: $APP_PATH"
           codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
           ditto -c -k --keepParent "$APP_PATH" PeekMac-unsigned.zip
           ls -lh PeekMac-unsigned.zip
 
